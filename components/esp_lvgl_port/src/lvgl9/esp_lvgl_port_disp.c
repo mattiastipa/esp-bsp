@@ -163,11 +163,7 @@ lv_display_t *lvgl_port_add_disp_dsi(const lvgl_port_display_cfg_t *disp_cfg,
 #if (SOC_MIPI_DSI_SUPPORTED && ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 3, 0))
         esp_lcd_dpi_panel_event_callbacks_t cbs = {0};
         if (dsi_cfg->flags.avoid_tearing) {
-#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 5, 0)
-            cbs.on_frame_buf_complete = lvgl_port_flush_dpi_vsync_ready_callback;
-#else
             cbs.on_refresh_done = lvgl_port_flush_dpi_vsync_ready_callback;
-#endif
         } else {
             cbs.on_color_trans_done = lvgl_port_flush_dpi_panel_ready_callback;
         }
@@ -786,8 +782,12 @@ static void lvgl_port_disp_rotation_update(lvgl_port_display_ctx_t *disp_ctx)
     switch (lv_display_get_rotation(disp_ctx->disp_drv)) {
     case LV_DISPLAY_ROTATION_0:
         /* Rotate LCD display */
-        esp_lcd_panel_swap_xy(control_handle, disp_ctx->rotation.swap_xy);
-        esp_lcd_panel_mirror(control_handle, disp_ctx->rotation.mirror_x, disp_ctx->rotation.mirror_y);
+        if (disp_ctx->rotation.swap_xy) {
+            esp_lcd_panel_swap_xy(control_handle, disp_ctx->rotation.swap_xy);
+        }
+        if (disp_ctx->rotation.mirror_x || disp_ctx->rotation.mirror_y) {
+            esp_lcd_panel_mirror(control_handle, disp_ctx->rotation.mirror_x, disp_ctx->rotation.mirror_y);
+        }
         break;
     case LV_DISPLAY_ROTATION_90:
         /* Rotate LCD display */
